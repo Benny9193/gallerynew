@@ -8,3 +8,7 @@ local.properties
 SimpleGallery-*.apk
 _apks/
 *.apk
+# Signing keys and their passwords never go in the repo
+*.jks
+*.keystore
+keystore.properties

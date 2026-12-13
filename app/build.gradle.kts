@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -18,16 +20,29 @@ android {
         versionName = "1.1"
     }
 
-    // A real release key is used when these environment variables are set (CI reads them from
-    // GitHub secrets). Without them the release build falls back to the local debug key.
-    val releaseKeystore = System.getenv("SIGNING_KEYSTORE_PATH")?.takeIf { it.isNotBlank() }
+    // Release signing key, from either:
+    //  - SIGNING_* environment variables (CI fills them from GitHub secrets), or
+    //  - a properties file named by `signing.properties=<path>` in local.properties, holding
+    //    storeFile / storePassword / keyAlias / keyPassword. The key itself stays outside the repo.
+    // With neither, the release build falls back to the local debug key.
+    val localProperties = Properties().apply {
+        rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
+    }
+    val keyFileProperties = localProperties.getProperty("signing.properties")
+        ?.let { file(it) }
+        ?.takeIf { it.exists() }
+        ?.let { f -> Properties().apply { f.inputStream().use { load(it) } } }
+    fun signingValue(env: String, key: String): String? =
+        System.getenv(env)?.takeIf { it.isNotBlank() } ?: keyFileProperties?.getProperty(key)
+
+    val releaseKeystore = signingValue("SIGNING_KEYSTORE_PATH", "storeFile")
     signingConfigs {
         if (releaseKeystore != null) {
             create("release") {
                 storeFile = file(releaseKeystore)
-                storePassword = System.getenv("SIGNING_STORE_PASSWORD")
-                keyAlias = System.getenv("SIGNING_KEY_ALIAS")
-                keyPassword = System.getenv("SIGNING_KEY_PASSWORD")
+                storePassword = signingValue("SIGNING_STORE_PASSWORD", "storePassword")
+                keyAlias = signingValue("SIGNING_KEY_ALIAS", "keyAlias")
+                keyPassword = signingValue("SIGNING_KEY_PASSWORD", "keyPassword")
             }
         }
     }
