@@ -45,6 +45,7 @@ class MediaRepository(context: Context) {
             MediaColumns.BUCKET_DISPLAY_NAME,
             MediaColumns.RELATIVE_PATH,
             MediaColumns.DATE_EXPIRES,
+            MediaColumns.IS_FAVORITE,
         )
         val selection = "${FileColumns.MEDIA_TYPE} IN " +
             "(${FileColumns.MEDIA_TYPE_IMAGE}, ${FileColumns.MEDIA_TYPE_VIDEO})"
@@ -73,6 +74,7 @@ class MediaRepository(context: Context) {
             val bucketNameCol = c.getColumnIndexOrThrow(MediaColumns.BUCKET_DISPLAY_NAME)
             val pathCol = c.getColumnIndexOrThrow(MediaColumns.RELATIVE_PATH)
             val expiresCol = c.getColumnIndexOrThrow(MediaColumns.DATE_EXPIRES)
+            val favoriteCol = c.getColumnIndexOrThrow(MediaColumns.IS_FAVORITE)
 
             while (c.moveToNext()) {
                 val id = c.getLong(idCol)
@@ -100,6 +102,7 @@ class MediaRepository(context: Context) {
                     bucketName = c.getString(bucketNameCol) ?: "Unknown",
                     relativePath = c.getString(pathCol).orEmpty(),
                     expiresMillis = if (trashed) c.getLong(expiresCol) * 1000 else 0,
+                    isFavorite = c.getInt(favoriteCol) == 1,
                 )
             }
         }
@@ -119,8 +122,17 @@ class MediaRepository(context: Context) {
     }
 
     companion object {
-        /** Groups media into folder albums, newest album first, with "Camera" pinned to the top. */
-        fun buildAlbums(media: List<Media>): List<Album> =
+        /**
+         * Groups media into folder albums, newest album first, with "Camera" pinned to the top.
+         * A Favorites album leads the list whenever anything is marked as a favorite.
+         */
+        fun buildAlbums(media: List<Media>): List<Album> {
+            val favorites = media.filter { it.isFavorite }
+            val favoritesAlbum = favorites.firstOrNull()?.let { Album(Album.FAVORITES_ID, "Favorites", favorites.size, it) }
+            return listOfNotNull(favoritesAlbum) + folderAlbums(media)
+        }
+
+        private fun folderAlbums(media: List<Media>): List<Album> =
             media.groupBy { it.bucketId }
                 .map { (bucketId, items) ->
                     Album(bucketId, items.first().bucketName, items.size, items.first())

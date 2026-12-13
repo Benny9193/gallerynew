@@ -14,8 +14,22 @@ android {
         applicationId = "com.simplegallery.app"
         minSdk = 30
         targetSdk = 37
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "1.1"
+    }
+
+    // A real release key is used when these environment variables are set (CI reads them from
+    // GitHub secrets). Without them the release build falls back to the local debug key.
+    val releaseKeystore = System.getenv("SIGNING_KEYSTORE_PATH")?.takeIf { it.isNotBlank() }
+    signingConfigs {
+        if (releaseKeystore != null) {
+            create("release") {
+                storeFile = file(releaseKeystore)
+                storePassword = System.getenv("SIGNING_STORE_PASSWORD")
+                keyAlias = System.getenv("SIGNING_KEY_ALIAS")
+                keyPassword = System.getenv("SIGNING_KEY_PASSWORD")
+            }
+        }
     }
 
     buildTypes {
@@ -23,9 +37,9 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            // Signed with the local debug key so the release APK installs directly (sideloading).
-            // Use a real keystore before publishing to a store.
-            signingConfig = signingConfigs.getByName("debug")
+            // Debug key by default so the APK installs directly (sideloading). Android only updates
+            // an app signed with the same key, so releases should use the SIGNING_* key above.
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
         }
     }
 

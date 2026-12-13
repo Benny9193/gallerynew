@@ -5,6 +5,8 @@ import android.content.Context
 import android.content.Intent
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.CloudUpload
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.SelectAll
@@ -33,6 +35,9 @@ class SelectionActions(
     val onSelectAll: () -> Unit,
     val onShare: () -> Unit,
     val onUpload: (CloudService) -> Unit,
+    /** True when every selected item is already a favorite, so the heart button removes them. */
+    val allFavorite: Boolean,
+    val onFavorite: () -> Unit,
     val onDelete: () -> Unit,
 ) {
     val active: Boolean get() = selection.isNotEmpty()
@@ -49,6 +54,12 @@ fun SelectionTopBar(actions: SelectionActions, visibleCount: Int) {
         }
         IconButton(onClick = actions.onShare) {
             Icon(Icons.Outlined.Share, contentDescription = "Share")
+        }
+        IconButton(onClick = actions.onFavorite) {
+            Icon(
+                if (actions.allFavorite) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
+                contentDescription = if (actions.allFavorite) "Remove from favorites" else "Add to favorites",
+            )
         }
         Box {
             IconButton(onClick = { uploadMenu = true }) {

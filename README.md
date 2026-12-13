@@ -12,6 +12,10 @@ device unless you share or upload it.
   details panel (size, resolution, path, date), share, delete.
 - **Multi-select** — long-press to start, tap to add, select a whole month from its header.
   Share, upload, or trash many items at once.
+- **Favorites** — heart items in the viewer or in bulk; a Favorites album appears at the top of
+  Albums. Uses Android's shared favorite flag, so other gallery apps see the same favorites.
+  Optional: allow "Media management" (menu → Skip confirmation prompts) to stop Android asking
+  before each favorite or trash change.
 - **Trash** — see what you deleted and how many days are left (Android keeps it 30 days).
   Restore, delete forever, or empty the trash.
 - **Google Photos, Google Drive, OneDrive**
@@ -30,6 +34,11 @@ device unless you share or upload it.
 - To build: JDK 17+ and the Android SDK with platform 37.2 (`platforms;android-37.2`).
 
 ## Build
+
+GitHub Actions builds the APK on every push (download it from the run's artifacts). Pushing a
+tag like `v1.2` publishes a GitHub Release with the APK attached. See
+`.github/workflows/build.yml` for the optional signing secrets that keep releases updatable.
+
 
 ```sh
 ./gradlew :app:assembleRelease      # minified release, signed with the debug key

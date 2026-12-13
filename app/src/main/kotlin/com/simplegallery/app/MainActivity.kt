@@ -29,8 +29,12 @@ import com.simplegallery.app.ui.GalleryViewModel
 import com.simplegallery.app.ui.HomeScreen
 import com.simplegallery.app.ui.HomeTab
 import com.simplegallery.app.data.Media
+import com.simplegallery.app.data.inAlbum
 import com.simplegallery.app.ui.SelectionActions
 import com.simplegallery.app.ui.TrashScreen
+import com.simplegallery.app.ui.canSkipMediaConfirmations
+import com.simplegallery.app.ui.openMediaManagementSettings
+import com.simplegallery.app.ui.rememberFavoriteSetter
 import com.simplegallery.app.ui.uploadTo
 import com.simplegallery.app.ui.shareMedia
 import com.simplegallery.app.ui.MediaAccess
@@ -57,9 +61,11 @@ class MainActivity : ComponentActivity() {
 private fun GalleryRoot(vm: GalleryViewModel = viewModel()) {
     val context = LocalContext.current
     var access by remember { mutableStateOf(currentMediaAccess(context)) }
+    var canSkipConfirmations by remember { mutableStateOf(canSkipMediaConfirmations(context)) }
 
     fun recheckAccess() {
         access = currentMediaAccess(context)
+        canSkipConfirmations = canSkipMediaConfirmations(context)
         // Re-query even when access was already granted: with "selected photos" the
         // selection may have changed while we were away, and no change event is sent for that.
         if (access != MediaAccess.NONE) vm.onAccessAvailable()
@@ -124,6 +130,8 @@ private fun GalleryRoot(vm: GalleryViewModel = viewModel()) {
         ActivityResultContracts.OpenMultipleDocuments(),
     ) { startImport(it) }
 
+    val setFavorite = rememberFavoriteSetter()
+
     /** Selection callbacks for a grid showing [visible] (the whole library, or one album). */
     fun selectionFor(visible: List<Media>) = SelectionActions(
         selection = vm.selection,
@@ -132,6 +140,11 @@ private fun GalleryRoot(vm: GalleryViewModel = viewModel()) {
         onSelectAll = { vm.setSelected(visible.map { it.id }, true) },
         onShare = { shareMedia(context, visible.filter { it.id in vm.selection }) },
         onUpload = { service -> uploadTo(context, service, visible.filter { it.id in vm.selection }) },
+        allFavorite = visible.filter { it.id in vm.selection }.let { s -> s.isNotEmpty() && s.all { it.isFavorite } },
+        onFavorite = {
+            val chosen = visible.filter { it.id in vm.selection }
+            setFavorite(chosen, !chosen.all { it.isFavorite })
+        },
         onDelete = {
             val uris = visible.filter { it.id in vm.selection }.map { it.uri }
             if (uris.isNotEmpty()) {
@@ -161,11 +174,16 @@ private fun GalleryRoot(vm: GalleryViewModel = viewModel()) {
                 photosPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo))
             },
             onImportFromFiles = { filesPicker.launch(arrayOf("image/*", "video/*")) },
+            onSkipConfirmations = if (canSkipConfirmations || android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.S) {
+                null
+            } else {
+                { openMediaManagementSettings(context) }
+            },
         )
 
         is Screen.AlbumDetail -> {
             val items = remember(media, screen.bucketId) {
-                media.orEmpty().filter { it.bucketId == screen.bucketId }
+                media.orEmpty().inAlbum(screen.bucketId)
             }
             AlbumScreen(
                 name = screen.name,

@@ -23,6 +23,7 @@ import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.outlined.Collections
 import androidx.compose.material.icons.outlined.CloudDownload
 import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.DoneAll
 import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.PhotoLibrary
@@ -76,6 +77,8 @@ fun HomeScreen(
     onOpenTrash: () -> Unit,
     onImportFromPhotos: () -> Unit,
     onImportFromFiles: () -> Unit,
+    /** Opens the "Media management" setting; null hides the entry (already granted, or Android 11). */
+    onSkipConfirmations: (() -> Unit)?,
 ) {
     var menuOpen by remember { mutableStateOf(false) }
     Scaffold(
@@ -113,6 +116,13 @@ fun HomeScreen(
                                 leadingIcon = { Icon(Icons.Outlined.Delete, contentDescription = null) },
                                 onClick = { menuOpen = false; onOpenTrash() },
                             )
+                            if (onSkipConfirmations != null) {
+                                DropdownMenuItem(
+                                    text = { Text("Skip confirmation prompts…") },
+                                    leadingIcon = { Icon(Icons.Outlined.DoneAll, contentDescription = null) },
+                                    onClick = { menuOpen = false; onSkipConfirmations() },
+                                )
+                            }
                         }
                     }
                 },

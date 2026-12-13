@@ -39,7 +39,9 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.PlayCircle
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.outlined.CloudUpload
+import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Share
@@ -82,6 +84,7 @@ import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import coil3.compose.AsyncImage
 import com.simplegallery.app.data.Media
+import com.simplegallery.app.data.inAlbum
 import com.simplegallery.app.data.Thumbnail
 import kotlinx.coroutines.delay
 import me.saket.telephoto.zoomable.coil3.ZoomableAsyncImage
@@ -94,7 +97,7 @@ fun ViewerScreen(
     onBack: () -> Unit,
 ) {
     val items = remember(allMedia, bucketId) {
-        if (bucketId == null) allMedia else allMedia.filter { it.bucketId == bucketId }
+        allMedia.inAlbum(bucketId)
     }
     if (items.isEmpty()) {
         LaunchedEffect(Unit) { onBack() }
@@ -110,6 +113,7 @@ fun ViewerScreen(
 
     ImmersiveMode(hideSystemBars = !chromeVisible)
 
+    val setFavorite = rememberFavoriteSetter()
     val trashLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.StartIntentSenderForResult(),
     ) { result ->
@@ -190,6 +194,10 @@ fun ViewerScreen(
                     .padding(vertical = 8.dp),
             ) {
                 ViewerAction(Icons.Outlined.Share, "Share") { shareMedia(context, listOf(current)) }
+                ViewerAction(
+                    if (current.isFavorite) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
+                    if (current.isFavorite) "Favorited" else "Favorite",
+                ) { setFavorite(listOf(current), !current.isFavorite) }
                 Box {
                     var uploadMenu by remember { mutableStateOf(false) }
                     ViewerAction(Icons.Outlined.CloudUpload, "Upload") { uploadMenu = true }
